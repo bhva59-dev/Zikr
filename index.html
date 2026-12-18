@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Zikr</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zikr">
+<meta name="theme-color" content="#0F1A30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* Identité : un chapelet d'ambre sur fond de nuit. Amiri porte les paroles, Barlow Condensed porte l'instrument. */
+@font-face { font-family: "Amiri"; src: url("fonts/amiri-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+@font-face { font-family: "Amiri"; src: url("fonts/amiri-arabic-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url("fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); font-display: swap; }
+:root {
+  --nuit: #0F1A30; --encre: #182640; --trait: #2B3C5E; --perle: #2E4066;
+  --ambre: #E9A53F; --ambre-clair: #F8DCA0; --ivoire: #F4EFE3; --brume: #9AA7C0; --alerte: #F0876B;
+  --parole: "Amiri", "Geeza Pro", "Times New Roman", serif;
+  --outil: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; background: var(--nuit); color: var(--ivoire); overscroll-behavior: none; }
+body { font: 500 20px/1.35 var(--outil); letter-spacing: .01em; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ambre-clair); outline-offset: 3px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#learn, #count { height: 100%; height: 100dvh; }
+.view { min-height: 100%; padding: calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 18px) calc(env(safe-area-inset-left) + 18px); }
+.btn { min-height: 68px; border-radius: 18px; background: var(--encre); border: 1.5px solid var(--trait); font-weight: 600; font-size: 26px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; }
+.btn:active { background: var(--trait); }
+.btn.fort { background: var(--ambre); border-color: var(--ambre); color: #23180A; }
+.btn.fort:active { background: var(--ambre-clair); }
+.btn.fin { min-height: 52px; font-size: 21px; padding: 0 16px; border-radius: 14px; }
+.ar { font-family: var(--parole); direction: rtl; unicode-bidi: isolate; }
+
+/* ---------- Accueil ---------- */
+#home { max-width: 620px; margin: 0 auto; }
+.titre { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 18px; }
+.titre h1 { font: 400 46px/1 var(--parole); margin: 0; }
+.titre .ar { font-size: 44px; line-height: 1; color: var(--ambre); }
+.etiquette { color: var(--brume); font-size: 19px; margin: 0 2px 8px; }
+.cibles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px; }
+.cibles button, .cibles input { min-height: 60px; border-radius: 16px; border: 1.5px solid var(--trait); background: var(--encre); font-weight: 600; font-size: 26px; text-align: center; width: 100%; font-variant-numeric: tabular-nums; }
+.cibles input::placeholder { color: var(--brume); font-weight: 500; font-size: 20px; }
+.cibles [aria-pressed="true"], .cibles input.choisi { background: var(--ambre); border-color: var(--ambre); color: #23180A; }
+.reprise { width: 100%; margin-bottom: 14px; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: 0; padding: 10px 20px; min-height: 76px; }
+.reprise small { font: 400 19px/1.2 var(--parole); opacity: .85; }
+.liste { display: grid; gap: 10px; }
+.zikr { position: relative; }
+.zikr > button.aller { width: 100%; min-height: 84px; border-radius: 20px; background: var(--encre); border: 1.5px solid var(--trait); padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 14px; text-align: left; }
+.zikr > button.aller:active { background: var(--trait); }
+.zikr .nom { font: 400 25px/1.2 var(--parole); min-width: 0; }
+.zikr .ar { font-size: 28px; line-height: 1.3; color: var(--ambre-clair); margin-left: auto; min-width: 0; }
+.zikr .etat { font-size: 18px; color: var(--brume); flex-basis: 100%; }
+.zikr .etat.pret { color: var(--ambre); }
+.zikr.perso > button.aller { padding-right: 64px; }
+.zikr .oter { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 12px; color: var(--brume); font-size: 30px; line-height: 1; }
+.ajout { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.ajout input { min-width: 0; width: 100%; min-height: 60px; border-radius: 16px; border: 1.5px dashed var(--trait); background: transparent; padding: 0 16px; font: 400 23px var(--parole); -webkit-user-select: text; user-select: text; }
+.ajout input::placeholder { color: var(--brume); }
+.reglages { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--trait); }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trio button { min-height: 54px; border-radius: 14px; border: 1.5px solid var(--trait); background: var(--encre); font-weight: 600; font-size: 22px; }
+.trio [aria-pressed="true"] { background: var(--ivoire); border-color: var(--ivoire); color: var(--nuit); }
+.note { color: var(--brume); font-size: 18px; margin: 10px 2px 0; }
+.erreur { background: #3A1F22; border: 1.5px solid var(--alerte); color: #FFD9CF; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: 20px; }
+
+/* ---------- Écrans d'écoute (apprentissage et comptage) ---------- */
+.ecoute { display: flex; flex-direction: column; height: 100%; min-height: 100%; }
+.haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.haut .quoi { min-width: 0; }
+.haut .nom { font: 400 22px/1.15 var(--parole); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.haut .ar { font-size: 22px; color: var(--ambre-clair); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-align: left; direction: rtl; }
+.milieu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 0; }
+.jauge { width: min(78vw, 360px); }
+.jauge .rail { position: relative; height: 12px; border-radius: 6px; background: var(--encre); overflow: hidden; }
+.jauge .niveau { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--brume); border-radius: 6px; }
+.jauge.voix .niveau { background: var(--ambre); }
+.jauge .seuil { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ivoire); opacity: .55; }
+.jauge .dit { margin-top: 8px; text-align: center; color: var(--brume); font-size: 20px; min-height: 27px; }
+.jauge.voix .dit { color: var(--ambre-clair); }
+
+/* apprentissage */
+#learn .phrase { text-align: center; }
+#learn .phrase .ar { font-size: clamp(34px, 10vw, 52px); line-height: 1.4; color: var(--ambre-clair); display: block; }
+#learn .phrase .nom { font: 400 24px/1.25 var(--parole); color: var(--ivoire); margin-top: 4px; }
+#learn .consigne { text-align: center; font-size: 25px; line-height: 1.25; max-width: 22em; min-height: 3.75em; display: flex; align-items: center; }
+.trois { display: flex; gap: 22px; }
+.trois i { width: 58px; height: 58px; border-radius: 50%; background: var(--perle); border: 2px solid var(--trait); transition: background .2s, transform .2s; }
+.trois i.ok { background: var(--ambre); border-color: var(--ambre-clair); transform: scale(1.08); }
+
+/* comptage */
+.compteur { min-height: 100%; height: 100%; display: grid; grid-template-rows: auto 1fr auto auto; gap: 14px; justify-items: center; }
+.compteur .haut, .compteur .actions { width: 100%; }
+.chapelet { position: relative; width: min(88vw, 46vh, 460px); aspect-ratio: 1; align-self: center; }
+.chapelet svg { width: 100%; height: 100%; display: block; }
+.chapelet circle { fill: var(--perle); }
+.chapelet circle.on { fill: var(--ambre); }
+.chapelet circle.gros.on { fill: var(--ambre-clair); }
+.chapelet .centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#nombre { font: 600 min(36vw, 19vh, 190px)/.9 var(--outil); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+#nombre[data-len="4"] { font-size: min(27vw, 15vh, 140px); }
+#nombre[data-len="5"] { font-size: min(21vw, 12vh, 112px); }
+#sur { color: var(--brume); font-size: min(6.4vw, 30px); margin-top: 6px; }
+.suivi { width: 34%; height: 5px; border-radius: 3px; background: var(--encre); margin-top: 14px; overflow: hidden; }
+.suivi b { display: block; height: 100%; width: 0; background: var(--ambre-clair); }
+.bas { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 10px; }
+.bas .btn { min-height: 76px; font-size: 30px; padding: 0 8px; }
+.bas.deux { grid-template-columns: 1fr 1fr; }
+.bas.deux .btn { font-size: 25px; }
+.sous { display: flex; justify-content: center; margin-top: 8px; min-height: 44px; }
+.sous button { color: var(--brume); font-size: 19px; text-decoration: underline; text-underline-offset: 4px; padding: 8px 12px; }
+#count.fini #nombre { color: var(--ambre); }
+#count.fini { animation: eclat 1.1s ease-out 3; }
+@keyframes eclat { 0% { background: var(--nuit); } 18% { background: #7A5A22; } 100% { background: var(--nuit); } }
+#count.pause #nombre { opacity: .45; }
+
+/* téléphone couché sur son support */
+@media (orientation: landscape) and (max-height: 560px) {
+  .compteur { grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; gap: 8px 28px; justify-items: stretch; }
+  .compteur .chapelet { grid-row: 1 / span 3; width: min(46vw, calc(100vh - 36px - env(safe-area-inset-bottom) - env(safe-area-inset-top))); }
+  .compteur .jauge { width: 100%; align-self: center; }
+  #nombre { font-size: min(17vw, 38vh); }
+  #nombre[data-len="4"] { font-size: min(13vw, 30vh); }
+  #nombre[data-len="5"] { font-size: min(10vw, 24vh); }
+  #sur { font-size: min(3.2vw, 26px); }
+  .bas .btn { min-height: 62px; }
+  .sous { display: none; }
+  #learn .consigne { min-height: 0; font-size: 22px; max-width: none; }
+  #learn .milieu { gap: 10px; }
+  #learn .phrase .ar { font-size: 30px; line-height: 1.25; }
+  #learn .phrase .nom { font-size: 20px; margin: 0; }
+  .trois i { width: 44px; height: 44px; }
+}
+</style>
+</head>
+<body>
+
+<main id="home" class="view">
+  <div class="titre"><h1>Zikr</h1><span class="ar" lang="ar">ذكر</span></div>
+  <div id="erreur" class="erreur" role="alert" hidden></div>
+  <button id="reprise" class="btn fort reprise" hidden></button>
+  <p class="etiquette" id="lblCible">Combien de fois</p>
+  <div class="cibles" role="group" aria-labelledby="lblCible">
+    <button data-cible="33">33</button><button data-cible="100">100</button><button data-cible="500">500</button><button data-cible="1000">1000</button>
+    <input id="autre" type="number" inputmode="numeric" min="1" max="99999" placeholder="Autre" aria-label="Autre nombre">
+  </div>
+  <p class="etiquette">Touche ton zikr pour commencer</p>
+  <div id="liste" class="liste"></div>
+  <form id="ajout" class="ajout">
+    <input id="nouveau" type="text" maxlength="80" placeholder="Ajouter un zikr" aria-label="Nom du zikr à ajouter" autocomplete="off">
+    <button class="btn fin" type="submit">Ajouter</button>
+  </form>
+  <div class="reglages">
+    <p class="etiquette" id="lblSens">Sensibilité du micro</p>
+    <div class="trio" role="group" aria-labelledby="lblSens">
+      <button data-sens="10">Faible</button><button data-sens="7">Normale</button><button data-sens="5">Forte</button>
+    </div>
+    <p class="note">Faible si l'appli compte des bruits. Forte si elle ne t'entend pas bien.</p>
+    <p class="note">Garde l'appli ouverte pendant le zikr : l'écran reste allumé tout seul. Monte le volume pour entendre la sonnerie de fin.</p>
+  </div>
+</main>
+
+<main id="learn" class="view" hidden>
+  <div class="ecoute">
+    <div class="milieu">
+      <div class="phrase"><span class="ar" lang="ar" id="learnAr"></span><div class="nom" id="learnNom"></div></div>
+      <div class="consigne" id="consigne"></div>
+      <div class="trois" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="jauge" id="jaugeL"><div class="rail"><div class="niveau"></div><div class="seuil"></div></div><div class="dit"></div></div>
+    </div>
+    <div class="bas deux">
+      <button class="btn" id="learnRetry">Recommencer</button>
+      <button class="btn" id="learnCancel">Annuler</button>
+    </div>
+  </div>
+</main>
+
+<main id="count" class="view" hidden>
+  <div class="compteur">
+    <div class="haut">
+      <div class="quoi"><div class="nom" id="countNom"></div><span class="ar" lang="ar" id="countAr"></span></div>
+      <button class="btn fin" id="quit">Terminer</button>
+    </div>
+    <div class="chapelet">
+      <svg id="perles" viewBox="0 0 320 320" aria-hidden="true"></svg>
+      <div class="centre">
+        <div id="nombre" data-len="1">0</div>
+        <div id="sur"></div>
+        <div class="suivi" aria-hidden="true"><b id="suivi"></b></div>
+      </div>
+    </div>
+    <div class="jauge" id="jaugeC"><div class="rail"><div class="niveau"></div><div class="seuil"></div></div><div class="dit"></div></div>
+    <div class="actions">
+      <div class="bas" id="basCompte">
+        <button class="btn" id="moins" aria-label="Enlever un">− 1</button>
+        <button class="btn" id="pause">Pause</button>
+        <button class="btn" id="plus" aria-label="Ajouter un">+ 1</button>
+      </div>
+      <div class="bas deux" id="basFini" hidden>
+        <button class="btn fort" id="encore">Recommencer</button>
+        <button class="btn" id="changer">Changer de zikr</button>
+      </div>
+      <div class="sous"><button id="relearn">Réapprendre la phrase</button></div>
+    </div>
+  </div>
+</main>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.ZikrEngine;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PRESETS = [
+    { id: 'astaghfirullah', name: 'Astaghfirullah', ar: 'أستغفر الله' },
+    { id: 'subhanallah', name: 'Subhanallah', ar: 'سبحان الله' },
+    { id: 'alhamdulillah', name: 'Alhamdulillah', ar: 'الحمد لله' },
+    { id: 'allahuakbar', name: 'Allahu akbar', ar: 'الله أكبر' },
+    { id: 'lailaha', name: 'La ilaha illa Allah', ar: 'لا إله إلا الله' },
+    { id: 'salat', name: 'Allahumma salli wa sallim ala Sayyidina Muhammad', ar: 'اللهم صل وسلم على سيدنا محمد' }
+  ];
+
+  /* ---------- mémoire de l'appli (dans le téléphone) ---------- */
+  var KEY = 'zikr.v1';
+  var store = { target: 100, sens: 7, custom: [], tpl: {}, session: null };
+  try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) for (var k in store) if (raw[k] != null) store[k] = raw[k]; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  function allZikr() { return PRESETS.concat(store.custom); }
+  function findZikr(id) { return allZikr().filter(function (z) { return z.id === id; })[0]; }
+
+  /* ---------- micro ---------- */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var audio = { ctx: null, stream: null, src: null, an: null, timer: 0, freq: null, idx: null, last: 0, cb: null };
+  function setSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+  function startMic(cb) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC) {
+      return Promise.reject(new Error('nomic'));
+    }
+    stopMic();
+    setSession('play-and-record');
+    if (!audio.ctx) audio.ctx = new AC();
+    var ctx = audio.ctx;
+    var resumed = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
+    return Promise.resolve(resumed).then(function () {
+      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
+    }).then(function (stream) {
+      audio.stream = stream;
+      audio.src = ctx.createMediaStreamSource(stream);
+      var an = audio.an = ctx.createAnalyser();
+      an.fftSize = 2048; an.smoothingTimeConstant = 0;
+      audio.src.connect(an);
+      var mute = ctx.createGain(); mute.gain.value = 0;   // rien ne sort du haut-parleur
+      an.connect(mute); mute.connect(ctx.destination);
+      audio.mute = mute;
+      audio.freq = new Float32Array(an.frequencyBinCount);
+      var hz = ctx.sampleRate / an.fftSize;
+      audio.idx = E.BANDS.map(function (b) { return [Math.max(1, Math.ceil(b[0] / hz)), Math.min(an.frequencyBinCount - 1, Math.floor(b[1] / hz))]; });
+      audio.cb = cb; audio.last = performance.now();
+      audio.timer = setInterval(tick, 16);
+    });
+  }
+  function stopMic() {
+    if (audio.timer) { clearInterval(audio.timer); audio.timer = 0; }
+    try { if (audio.src) audio.src.disconnect(); if (audio.an) audio.an.disconnect(); if (audio.mute) audio.mute.disconnect(); } catch (e) {}
+    if (audio.stream) audio.stream.getTracks().forEach(function (t) { t.stop(); });
+    audio.stream = audio.src = audio.an = audio.mute = null; audio.cb = null;
+  }
+  function tick() {
+    var an = audio.an; if (!an) return;
+    var now = performance.now(), dt = now - audio.last; audio.last = now;
+    an.getFloatFrequencyData(audio.freq);
+    var bands = [], f = audio.freq;
+    for (var b = 0; b < audio.idx.length; b++) {
+      var lo = audio.idx[b][0], hi = audio.idx[b][1], p = 0;
+      for (var i = lo; i <= hi; i++) { var v = f[i]; if (v > -140) p += Math.pow(10, v / 10); }
+      bands.push(10 * Math.log10(p / (hi - lo + 1) + 1e-14));
+    }
+    if (audio.cb) audio.cb(bands, dt);
+  }
+
+  /* ---------- sonnerie de fin : trois coups de cloche ---------- */
+  var PARTIALS = [[880, 1], [1760, 0.5], [2637, 0.28], [3520, 0.14]];
+  function bell(ctx, t, vol) {
+    PARTIALS.forEach(function (p) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = p[0];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.32 * vol * p[1], t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 1.8);
+    });
+  }
+  // secours : la même sonnerie en fichier son, « débloquée » au moment où on touche un zikr
+  var spare = null;
+  function makeSpare() {
+    if (spare) return;
+    try {
+      var sr = 22050, n = Math.round(sr * 3.2), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      var w = function (o, str) { for (var i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      for (var i = 0; i < n; i++) {
+        var t = i / sr, x = 0;
+        [0, 0.6, 1.2].forEach(function (t0) {
+          if (t < t0) return;
+          var e = Math.exp(-(t - t0) * 4.2);
+          PARTIALS.forEach(function (p) { x += 0.3 * p[1] * e * Math.sin(2 * Math.PI * p[0] * (t - t0)); });
+        });
+        v.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, x)) * 32000, true);
+      }
+      spare = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      spare.preload = 'auto';
+    } catch (e) { spare = null; }
+  }
+  function unlockSpare() {            // à appeler pendant un toucher
+    makeSpare();
+    if (!spare || spare._ok) return;
+    try {
+      spare.muted = true;
+      var p = spare.play();
+      if (p && p.then) p.then(function () { spare.pause(); spare.currentTime = 0; spare.muted = false; spare._ok = true; }).catch(function () { spare.muted = false; });
+    } catch (e) {}
+  }
+  function playSpare() { try { if (spare) { spare.muted = false; spare.currentTime = 0; spare.play().catch(function () {}); } } catch (e) {} }
+  function ding() {
+    setSession('playback');
+    try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+    // on laisse au téléphone le temps de rendre le haut-parleur après l'arrêt du micro
+    setTimeout(function () {
+      var ctx = audio.ctx;
+      var go = function () { var t0 = ctx.currentTime + 0.05; bell(ctx, t0, 0.9); bell(ctx, t0 + 0.6, 0.9); bell(ctx, t0 + 1.2, 1); };
+      try {
+        if (ctx && ctx.state === 'running') go();
+        else if (ctx) ctx.resume().then(function () { if (ctx.state === 'running') go(); else playSpare(); }).catch(playSpare);
+        else playSpare();
+      } catch (e) { playSpare(); }
+    }, 350);
+  }
+
+  /* ---------- écran qui reste allumé ---------- */
+  var lock = null, wantLock = false;
+  function keepAwake(on) {
+    wantLock = on;
+    if (!on) { try { if (lock) lock.release(); } catch (e) {} lock = null; return; }
+    if (lock || !navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (l) {
+      lock = l; l.addEventListener('release', function () { lock = null; });
+    }).catch(function () {});
+  }
+
+  /* ---------- état ---------- */
+  var S = { view: 'home', z: null, fe: null, trainer: null, matcher: null, calib: null, calibMs: 0, phase: '', target: 100, heard: 0, live: { lvl: 0, speech: false } };
+
+  function show(view) {
+    S.view = view;
+    ['home', 'learn', 'count'].forEach(function (v) { $(v).hidden = v !== view; });
+    window.scrollTo(0, 0);
+  }
+  function showError(msg) { var e = $('erreur'); e.textContent = msg; e.hidden = !msg; }
+  function micError(err) {
+    var n = err && (err.name || err.message);
+    var msg = n === 'nomic' ? 'Cette page ne peut pas utiliser le micro ici. Ouvre l\'appli depuis son adresse https, dans Safari ou depuis l\'écran d\'accueil.'
+      : n === 'NotAllowedError' || n === 'SecurityError' ? 'Le micro est refusé. Touche ton zikr à nouveau et choisis « Autoriser ». Si le téléphone ne le propose plus : Réglages du téléphone, Safari, Micro.'
+      : n === 'NotFoundError' ? 'Aucun micro trouvé sur cet appareil.'
+      : 'Le micro n\'a pas démarré. Ferme les autres applis qui l\'utilisent (appel, dictaphone) et réessaie.';
+    stopMic(); keepAwake(false); show('home'); renderHome(); showError(msg);
+  }
+
+  /* ---------- accueil ---------- */
+  // les boutons de choix (sans toucher à la liste : un zikr touché juste après doit partir du premier coup)
+  function renderChoices(keepTyping) {
+    document.querySelectorAll('.cibles button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.cible === store.target)); });
+    var other = $('autre'), custom = [33, 100, 500, 1000].indexOf(store.target) < 0;
+    other.classList.toggle('choisi', custom);
+    if (!keepTyping) other.value = custom ? store.target : '';
+    document.querySelectorAll('.trio button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.sens === store.sens)); });
+  }
+  function renderHome() {
+    renderChoices();
+    var list = $('liste'); list.textContent = '';
+    allZikr().forEach(function (z) {
+      var row = document.createElement('div'); row.className = 'zikr' + (z.custom ? ' perso' : '');
+      var go = document.createElement('button'); go.className = 'aller'; go.dataset.id = z.id;
+      var nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = z.name; go.appendChild(nom);
+      if (z.ar) { var ar = document.createElement('span'); ar.className = 'ar'; ar.lang = 'ar'; ar.textContent = z.ar; go.appendChild(ar); }
+      var et = document.createElement('span'); var t = store.tpl[z.id];
+      et.className = 'etat' + (t ? ' pret' : '');
+      et.textContent = t ? 'Prêt à compter' : 'À apprendre : 3 fois';
+      go.appendChild(et);
+      row.appendChild(go);
+      if (z.custom) {
+        var x = document.createElement('button'); x.className = 'oter'; x.dataset.del = z.id; x.setAttribute('aria-label', 'Supprimer ' + z.name); x.textContent = '×';
+        row.appendChild(x);
+      }
+      list.appendChild(row);
+    });
+    var r = $('reprise'), s = store.session, z = s && findZikr(s.id);
+    if (s && z && s.count > 0 && s.count < s.target && Date.now() - s.ts < 12 * 3600 * 1000 && store.tpl[s.id]) {
+      r.hidden = false; r.textContent = '';
+      var a = document.createElement('span'); a.textContent = 'Reprendre à ' + s.count + ' sur ' + s.target;
+      var b = document.createElement('small'); b.textContent = z.name.length > 22 ? z.name.slice(0, 21) + '…' : z.name;
+      r.appendChild(a); r.appendChild(b);
+    } else r.hidden = true;
+  }
+
+  /* ---------- démarrage d'une écoute ---------- */
+  function begin(z, opts) {
+    opts = opts || {};
+    showError('');
+    S.z = z; S.target = opts.target || store.target;
+    S.fe = new E.FrontEnd({ margin: store.sens });
+    S.calib = []; S.calibMs = 0; S.trainer = null; S.matcher = null;
+    var tpl = store.tpl[z.id];
+    if (tpl && !opts.relearn) { prepareCount(tpl, opts.count || 0); S.phase = 'calib-count'; }
+    else { prepareLearn(); S.phase = 'calib-learn'; }
+    keepAwake(true);
+    unlockSpare();
+    startMic(onBands).catch(micError);
+  }
+  function onBands(bands, dt) {
+    var fe = S.fe; if (!fe) return;
+    if (S.phase.indexOf('calib') === 0) {            // 1,2 s pour mesurer le bruit ambiant
+      S.calib.push(bands); S.calibMs += dt;
+      if (S.calibMs >= 1200) {
+        fe.calibrate(S.calib);
+        if (S.phase === 'calib-learn') { S.phase = 'learn'; S.trainer = new E.Trainer({ reps: 3 }); setConsigne(); }
+        else { S.phase = 'count'; var t = store.tpl[S.z.id]; fe.range = t.range.slice(); }
+      }
+      return;
+    }
+    var frames = fe.push(bands, dt);
+    for (var i = 0; i < frames.length; i++) {
+      var fr = frames[i];
+      S.live.lvl = fr.level - fr.noise; S.live.speech = fr.speech;
+      if (S.phase === 'learn') {
+        if (S.trainer.feed(fr)) { learned(); return; }
+        if (S.trainer.utter.length !== S.heard) { S.heard = S.trainer.utter.length; setConsigne(); }
+      } else if (S.phase === 'count') {
+        var before = S.matcher.count;
+        S.matcher.feed(fr);
+        if (S.matcher.count !== before) counted();
+      }
+    }
+  }
+
+  /* ---------- apprentissage ---------- */
+  function prepareLearn() {
+    S.heard = 0;
+    $('learnAr').textContent = S.z.ar || ''; $('learnAr').hidden = !S.z.ar;
+    $('learnNom').textContent = S.z.name;
+    $('consigne').textContent = 'Silence une seconde, je mesure le bruit autour…';
+    document.querySelectorAll('.trois i').forEach(function (d) { d.className = ''; });
+    show('learn');
+  }
+  function setConsigne(text) {
+    var dots = document.querySelectorAll('.trois i');
+    dots.forEach(function (d, i) { d.className = i < S.heard ? 'ok' : ''; });
+    $('consigne').textContent = text || (S.heard === 0
+      ? 'Dis ta phrase une fois, d\'une traite, à ta vitesse de zikr. Puis attends.'
+      : S.heard < 3 ? 'Entendu. Encore ' + (3 - S.heard) + ' fois, avec une seconde de silence entre chaque.' : 'C\'est appris.');
+  }
+  function learned() {
+    var r = S.trainer.result;
+    if (!r.regular || r.template.length < 6) {       // les 3 n'avaient pas la même durée : on recommence
+      S.trainer = new E.Trainer({ reps: 3 }); S.heard = 0;
+      setConsigne('Les trois fois n\'avaient pas la même durée. On recommence : dis-la d\'une traite, puis attends une seconde.');
+      return;
+    }
+    store.tpl[S.z.id] = { template: r.template, range: r.range, ms: r.ms };
+    save();
+    S.heard = 3; setConsigne('C\'est appris. Tu peux commencer ton zikr.');
+    S.fe.range = r.range.slice();
+    S.phase = 'wait';
+    setTimeout(function () {
+      if (S.view !== 'learn' || S.phase !== 'wait') return;
+      prepareCount(store.tpl[S.z.id], 0); S.phase = 'count';
+    }, 900);
+  }
+
+  /* ---------- comptage ---------- */
+  var beads = [];
+  function prepareCount(tpl, startAt) {
+    S.matcher = new E.Matcher(tpl.template, { count: startAt });
+    $('countNom').textContent = S.z.name;
+    $('countAr').textContent = S.z.ar || ''; $('countAr').hidden = !S.z.ar;
+    $('sur').textContent = 'sur ' + S.target;
+    $('count').classList.remove('fini', 'pause');
+    $('basCompte').hidden = false; $('basFini').hidden = true; $('pause').textContent = 'Pause';
+    $('relearn').hidden = false;
+    buildBeads(S.target);
+    counted(true);
+    show('count');
+  }
+  function buildBeads(target) {
+    var n = Math.min(target, 100), svg = $('perles'), NS = 'http://www.w3.org/2000/svg';
+    svg.textContent = ''; beads = [];
+    var big = n % 33 === 0 ? 33 : n >= 20 ? 10 : 0;      // une perle plus grosse tous les 10 (ou 33)
+    for (var i = 0; i < n; i++) {
+      var a = (i + 0.5) / n * 2 * Math.PI - Math.PI / 2;
+      var c = document.createElementNS(NS, 'circle');
+      var isBig = big && (i + 1) % big === 0;
+      c.setAttribute('cx', (160 + 148 * Math.cos(a)).toFixed(2));
+      c.setAttribute('cy', (160 + 148 * Math.sin(a)).toFixed(2));
+      c.setAttribute('r', isBig ? Math.min(7, 320 / n) : Math.min(5.2, 250 / n));
+      if (isBig) c.setAttribute('class', 'gros');
+      svg.appendChild(c); beads.push(c);
+    }
+  }
+  function counted(silent) {
+    var m = S.matcher, n = m.count, el = $('nombre');
+    el.textContent = n; el.dataset.len = String(n).length;
+    var lit = Math.floor(Math.min(n, S.target) / S.target * beads.length + 1e-9);
+    for (var i = 0; i < beads.length; i++) beads[i].classList.toggle('on', i < lit);
+    if (!silent) { store.session = { id: S.z.id, count: n, target: S.target, ts: Date.now() }; save(); }
+    if (!silent && n >= S.target && S.phase !== 'done') finish();
+  }
+  function finish() {
+    S.phase = 'done';
+    stopMic();
+    store.session = null; save();
+    $('count').classList.add('fini');
+    $('sur').textContent = 'Terminé';
+    $('basCompte').hidden = true; $('basFini').hidden = false; $('relearn').hidden = true;
+    ding();
+    setTimeout(function () { if (S.phase === 'done') keepAwake(false); }, 4000);
+  }
+  function pauseCount(auto) {
+    if (S.phase !== 'count' && S.phase !== 'calib-count') return;
+    if (S.matcher) { S.matcher.flush(); counted(); }
+    if (S.phase === 'done') return;
+    S.phase = 'paused'; stopMic();
+    $('count').classList.add('pause'); $('pause').textContent = 'Reprendre';
+    if (!auto) keepAwake(false);
+  }
+  function resumeCount() {
+    if (S.phase !== 'paused') return;
+    $('count').classList.remove('pause'); $('pause').textContent = 'Pause';
+    S.fe = new E.FrontEnd({ margin: store.sens });
+    S.calib = []; S.calibMs = 0; S.phase = 'calib-count';
+    keepAwake(true);
+    startMic(onBands).catch(micError);
+  }
+  function goHome() {
+    stopMic(); keepAwake(false); S.phase = ''; S.fe = null;
+    show('home'); renderHome();
+  }
+
+  /* ---------- affichage en continu (jauge, suivi de la phrase) ---------- */
+  function draw() {
+    requestAnimationFrame(draw);
+    if (S.view === 'home') return;
+    var j = $(S.view === 'learn' ? 'jaugeL' : 'jaugeC');
+    var listening = S.phase === 'learn' || S.phase === 'count';
+    var margin = S.fe ? S.fe.margin : 7;
+    var lvl = listening ? Math.max(0, Math.min(30, S.live.lvl)) : 0;
+    j.querySelector('.niveau').style.width = (lvl / 30 * 100).toFixed(1) + '%';
+    j.querySelector('.seuil').style.left = (margin / 30 * 100).toFixed(1) + '%';
+    var voice = listening && S.live.speech;
+    j.classList.toggle('voix', voice);
+    j.querySelector('.dit').textContent =
+      S.phase.indexOf('calib') === 0 ? 'Je mesure le bruit…'
+      : S.phase === 'paused' ? 'En pause'
+      : S.phase === 'done' ? ''
+      : S.phase === 'wait' ? ''
+      : voice ? 'Je t\'entends' : 'J\'écoute';
+    if (S.view === 'count' && S.matcher) {
+      $('suivi').style.width = (S.phase === 'count' ? (S.matcher.progress() * 100).toFixed(0) : 0) + '%';
+    }
+  }
+
+  /* ---------- gestes ---------- */
+  $('liste').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      var z = findZikr(del.dataset.del);
+      if (z && window.confirm('Supprimer « ' + z.name + ' » ?')) {
+        store.custom = store.custom.filter(function (c) { return c.id !== z.id; });
+        delete store.tpl[z.id];
+        if (store.session && store.session.id === z.id) store.session = null;
+        save(); renderHome();
+      }
+      return;
+    }
+    var go = e.target.closest('[data-id]');
+    if (go) begin(findZikr(go.dataset.id));
+  });
+  document.querySelector('.cibles').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cible]'); if (!b) return;
+    store.target = +b.dataset.cible; save(); renderChoices();
+  });
+  $('autre').addEventListener('input', function () {
+    var v = Math.round(+this.value);
+    if (v >= 1 && v <= 99999) { store.target = v; save(); renderChoices(true); }
+  });
+  $('autre').addEventListener('change', function () { renderChoices(); });
+  document.querySelector('.trio').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sens]'); if (!b) return;
+    store.sens = +b.dataset.sens; save(); renderChoices();
+  });
+  $('ajout').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('nouveau').value.trim(); if (!name) return;
+    store.custom.push({ id: 'c' + Date.now(), name: name, custom: true });
+    save(); $('nouveau').value = ''; $('nouveau').blur(); renderHome();
+  });
+  $('reprise').addEventListener('click', function () {
+    var s = store.session, z = s && findZikr(s.id); if (!z) return;
+    begin(z, { target: s.target, count: s.count });
+  });
+  $('learnCancel').addEventListener('click', goHome);
+  $('learnRetry').addEventListener('click', function () { if (S.z) begin(S.z, { relearn: true, target: S.target }); });
+  $('quit').addEventListener('click', function () { if (S.matcher && S.phase === 'count') { S.matcher.flush(); counted(); } goHome(); });
+  $('pause').addEventListener('click', function () { if (S.phase === 'paused') resumeCount(); else pauseCount(false); });
+  $('plus').addEventListener('click', function () { if (S.matcher && S.phase !== 'done') { S.matcher.adjust(1); counted(); } });
+  $('moins').addEventListener('click', function () { if (S.matcher && S.phase !== 'done') { S.matcher.adjust(-1); counted(); } });
+  $('encore').addEventListener('click', function () { begin(S.z, { target: S.target }); });
+  $('changer').addEventListener('click', goHome);
+  $('relearn').addEventListener('click', function () { if (S.z) begin(S.z, { relearn: true, target: S.target }); });
+
+  // l'appli passe à l'arrière-plan : le micro est coupé par le téléphone, on met en pause proprement
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (S.phase === 'count' || S.phase === 'calib-count') pauseCount(true);
+      else if (S.phase === 'learn' || S.phase === 'calib-learn' || S.phase === 'wait') goHome();
+    } else if (wantLock) { lock = null; keepAwake(true); }
+  });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  // accès pour les tests automatiques
+  window.__zikr = { S: S, store: store };
+
+  renderHome();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
